@@ -6,7 +6,7 @@ import os
 
 def sheet_connection(sheet_name, tab_name):
     try:
-        creds_file = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS","/opt/airflow/credentials/creds.json")
+        creds_file = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
 
         scope = [
             "https://www.googleapis.com/auth/spreadsheets",

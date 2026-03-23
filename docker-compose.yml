@@ -10,6 +10,9 @@ x-airflow-common:
   - ./logs:/opt/airflow/logs
   - ./plugins:/opt/airflow/plugins
   - ./credentials:/opt/airflow/credentials
+
+ env_file:
+   - .env
  
  environment:
   AIRFLOW__CORE__EXECUTOR: CeleryExecutor
@@ -27,6 +30,8 @@ services:
   postgres:
    image: postgres:16
    restart: always
+   env_file:
+    - .env
    environment:
     POSTGRES_USER: ${POSTGRES_USER}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
