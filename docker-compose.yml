@@ -1,0 +1,68 @@
+
+x-airflow-common: 
+ &airflow-common
+ build: .
+ depends_on: 
+  - postgres
+  - redis
+ volumes:
+  - ./dags:/opt/airflow/dags
+  - ./logs:/opt/airflow/logs
+  - ./plugins:/opt/airflow/plugins
+  - ./credentials:/opt/airflow/credentials
+ 
+ environment:
+  AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+  AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: ${POSTGRES_URL}
+  AIRFLOW__CELERY__RESULT_BACKEND: ${RESULT_BACKEND}
+  AIRFLOW__CELERY__BROKER_URL: redis://:@redis:6379/0
+  AIRFLOW__CORE__FERNET_KEY: ${FERNET_KEY}
+  AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+  AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+  GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/credentials/creds.json
+
+ restart: always
+
+services:
+  postgres:
+   image: postgres:16
+   restart: always
+   environment:
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB}
+   volumes:
+     - postgres-db-data:/var/lib/postgresql/data
+
+  redis:
+   image: redis:7.2-bookworm
+
+  airflow-init:
+   <<: *airflow-common
+   entrypoint: /bin/bash
+   command: >
+    -c "airflow db migrate && airflow users create --username ${AIRFLOW_CRED} --password ${AIRFLOW_CRED} --firstname ${AIRFLOW_FIRST_NAME} --lastname admin --role Admin --email ${AIRFLOW_EMAIL}"
+ 
+  webserver:
+   <<: *airflow-common
+   ports:
+     - "8080:8080"
+   command: webserver
+
+  scheduler:
+   <<: *airflow-common
+   command: scheduler
+
+  worker:
+   <<: *airflow-common
+   command: celery worker
+
+  flower:
+   <<: *airflow-common
+   command: celery flower
+   ports:
+     - "5555:5555"
+
+
+volumes:
+  postgres-db-data:

@@ -1,0 +1,7 @@
+gspread
+pandas
+numpy
+google-auth
+psycopg2-binary
+sqlalchemy
+apache-airflow-providers-google
