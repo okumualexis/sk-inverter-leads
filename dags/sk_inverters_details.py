@@ -4,10 +4,10 @@ from airflow.operators.python import PythonOperator
 from datetime import datetime, timedelta
 import pandas as pd
 from utils.google_conn import sheet_connection
-from utils.clean_columns import make_unique_col, normanize_phone, parse_to_json
+from utils.clean_columns import make_unique_col, normalize_phone, parse_to_json
 
 def exract_from_sheet():
-    _, worksheet = sheet_connection("sk-inverter-leads","raw_hive")
+    _, worksheet = sheet_connection("Inverter_leads","raw_data")
 
     data = worksheet.get("A1:W")
 
@@ -30,18 +30,20 @@ def clean_google_data():
     ]
 
     df = df.rename(columns={
-        "unnamed": "logged_at",
-        "ticket__escalation_timestamp": "escalated_at",
-        "ticket__escalation_timestamp_1": "follow_up_date",
-        "unnamed_1": "cc_agent",
+        "ticket_escalation_timestamp": "logged_at",
+        "ticket_creation_timestamp": "escalated_at",
         "additional_cc_comment": "cc_follow_up_comment",
-        "additional_cc_comment_1": "team_leader",
+        "team_lead_name": "team_leader",
         "feedback___inverter_team": "feedback_inverter_team"
     })
 
     df['progress'] = df["progress"].apply(lambda x: "Open" if x in ("N/A","n/a","na","") else x)
+    
+    df["zones"] = df["zones"].apply(lambda x: "Others" if x not in ("East","West","North","South") else x)
 
-    df["team_leader"] = df["team_leader"].apply(lambda x: "Not assigned" if x in ("N/A","") else x)
+    df["team_leader"] = df["team_leader"].apply(lambda x: "Not assigned" if x in ("N/A","","na","NA") else x)
+    
+    df["inverter_type"] = df["inverter_type"].apply(lambda x: "Other" if x.startswith("0") or x.startswith("7") or x.startswith("254") else x)
 
     final_info = df[(df["ticket_id"].notna()) & (df["customer_primary_phone"].notna())]
 
@@ -61,7 +63,7 @@ def load_to_sheet():
 
 
 
-    df["customer_primary_phone"] = df["customer_primary_phone"].apply(normanize_phone)
+    df["customer_primary_phone"] = df["customer_primary_phone"].apply(normalize_phone)
 
 
     df.dropna(subset=["customer_primary_phone"], inplace=True)
@@ -84,7 +86,7 @@ def load_to_sheet():
 
     df = df.applymap(parse_to_json)
 
-    _, worksheet = sheet_connection("sk-inverter-leads","clean_raw")
+    _, worksheet = sheet_connection("Inverter_leads","final_data")
 
     worksheet.clear()
 

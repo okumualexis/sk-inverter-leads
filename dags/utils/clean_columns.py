@@ -21,22 +21,25 @@ def make_unique_col(columns):
 
     return new_cols
 
-def normanize_phone(phone):
-
+def normalize_phone(phone):
+  
     if pd.isna(phone):
         return None
-    #removes spaces
-    phone_num = re.sub(r'\D','', str(phone))
 
-    if phone_num.startswith('0'):
-        phone_num = "254" + phone_num[1:]
-    elif phone_num.startswith('7') or phone_num.startswith('1'):
-        phone_num = "254" + phone_num
+    phone_num = re.sub(r'\D', '', str(phone))
 
-    else:
+    # Handle Kenyan formats
+    if phone_num.startswith('0') and len(phone_num) == 10:
+        return "254" + phone_num[1:]
+    
+    elif phone_num.startswith(('7', '1')) and len(phone_num) == 9:
+        return "254" + phone_num
+    
+    elif phone_num.startswith('254') and len(phone_num) == 12:
         return phone_num
     
-    return phone_num
+    # Invalid / unexpected format
+    return None
 
 def parse_to_json(val):
     if pd.isna(val):
